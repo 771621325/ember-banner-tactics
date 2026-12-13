@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Banner — Turn-Based Tactics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171008;color:#f3e2b8;font-family:Georgia,'Times New Roman',serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 30% 10%,#5a3418 0,transparent 38%),radial-gradient(circle at 85% 90%,#263d2a 0,transparent 40%),linear-gradient(#241407,#100a04);z-index:-1}
+header{height:72px;display:flex;align-items:center;gap:18px;padding:10px 22px;background:linear-gradient(#4a2b12,#2b1708);border-bottom:4px solid #c9973f;box-shadow:0 5px 18px #0009}
+.crest{width:48px;height:48px;border:3px solid #e8bd62;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 50% 35%,#ffd977,#b33a1e 55%,#5d160c);display:grid;place-items:center;font-size:27px;color:#fff2c4;text-shadow:0 2px 3px #000}
+h1{margin:0;font-size:34px;letter-spacing:2px;color:#ffd977;text-shadow:0 3px 0 #5d2b08} .sub{font-size:14px;color:#d8b978;letter-spacing:1px}
+.pill{margin-left:auto;background:#1d1207;border:2px solid #a97b32;border-radius:999px;padding:8px 16px;font-weight:bold;color:#ffe3a1}
+main{display:flex;gap:18px;padding:18px;max-width:1320px;margin:auto;align-items:flex-start}
+#boardWrap{background:linear-gradient(145deg,#6b421c,#3a2110);padding:14px;border:3px solid #c9973f;border-radius:14px;box-shadow:0 14px 35px #000b,inset 0 0 0 3px #241407}
+#objective{font-size:19px;font-weight:bold;color:#ffe3a1;margin:0 2px 10px}#objective span{color:#b7d99a}
+#board{display:grid;grid-template-columns:repeat(10,64px);grid-template-rows:repeat(8,64px);gap:2px;background:#201305;padding:2px;border-radius:8px}
+.tile{position:relative;border-radius:5px;cursor:pointer;overflow:hidden;border:1px solid #0006}
+.plain{background:linear-gradient(145deg,#7d9b4a,#5d7d35)}.forest{background:linear-gradient(145deg,#315c31,#1e4025)}.hill{background:linear-gradient(145deg,#a98a58,#77603c)}
+.water{background:linear-gradient(145deg,#397b9b,#1d4e70)}.fort{background:linear-gradient(145deg,#9b8a72,#665741)}.road{background:linear-gradient(145deg,#b59a68,#8d7448)}
+.tile:after{content:attr(data-terrain);position:absolute;right:4px;bottom:2px;font-size:15px;opacity:.75}
+.tile.move{box-shadow:inset 0 0 0 4px #ffe36e,inset 0 0 22px #ffe36e99}.tile.target{box-shadow:inset 0 0 0 4px #ff5030,inset 0 0 24px #ff2a0088}
+.tile.selected{box-shadow:inset 0 0 0 4px #fff,inset 0 0 24px #fff9}.tile.path{box-shadow:inset 0 0 0 4px #7ee0ff}
+.unit{position:absolute;inset:5px;border-radius:50% 50% 42% 42%;display:grid;place-items:center;font-size:27px;font-weight:bold;color:#fff;text-shadow:0 2px 3px #000;border:3px solid #f6d47c;box-shadow:0 5px 8px #0009;z-index:2}
+.unit small{position:absolute;bottom:-3px;right:-2px;background:#201305;border:1px solid #e8bd62;border-radius:999px;padding:0 5px;font-size:11px}
+.hero{background:radial-gradient(circle at 35% 25%,#8fd0ff,#2563a8 58%,#12365f)}.enemy{background:radial-gradient(circle at 35% 25%,#ff9a72,#a82b1d 58%,#571108)}
+.unit.done{filter:grayscale(.75) brightness(.65)}.hpbar{position:absolute;left:5px;right:5px;bottom:3px;height:6px;background:#2b0d08;border:1px solid #000;border-radius:99px;z-index:3}.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#69d66f,#c9ef7a);border-radius:99px}
+aside{flex:1;min-width:330px;display:flex;flex-direction:column;gap:13px}
+.panel{background:linear-gradient(160deg,#f0d9a8,#c9a86a);color:#34200d;border:3px solid #8a5d24;border-radius:13px;padding:13px 15px;box-shadow:0 10px 24px #0009,inset 0 0 35px #8a5d2433}
+.panel h2{margin:0 0 9px;font-size:19px;letter-spacing:1px;color:#5d2b08;border-bottom:2px solid #8a5d2466;padding-bottom:6px}
+#turnOrder{display:flex;gap:7px;flex-wrap:wrap}.chip{padding:6px 9px;border-radius:999px;border:2px solid #7a5220;background:#fff0c2;font-weight:bold;font-size:13px}.chip.enemy{background:#f2b09a}.chip.now{outline:3px solid #b33a1e;background:#ffe36e}.chip.done{opacity:.45}
+#unitCard{font-size:16px;line-height:1.45}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}.stat{background:#34200d;color:#ffe3a1;border-radius:8px;text-align:center;padding:6px}.stat b{display:block;font-size:19px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{font-family:inherit;font-weight:bold;font-size:16px;padding:12px 10px;border-radius:10px;border:3px solid #6e4514;background:linear-gradient(#e8bd62,#b97f2c);color:#2b1708;cursor:pointer;box-shadow:0 4px 0 #5d2b08,0 7px 12px #0007}button:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:linear-gradient(#d95d35,#8f2412);color:#fff2c4;border-color:#5d160c}
+#log{height:112px;overflow:auto;font-size:14px;line-height:1.45}#log div{border-bottom:1px dashed #8a5d2455;padding:3px 0}
+.help{font-size:14px;line-height:1.5}.overlay{position:fixed;inset:0;background:#100a04cc;display:none;place-items:center;z-index:9}.overlay.show{display:grid}
+.modal{width:min(620px,92vw);text-align:center;background:linear-gradient(160deg,#f4dfae,#c9a86a);color:#34200d;border:5px solid #c9973f;border-radius:18px;padding:34px;box-shadow:0 24px 60px #000}.modal h2{font-size:44px;margin:0 0 12px;color:#7a2410}.modal p{font-size:19px;line-height:1.55}
+@media(max-width:1050px){main{flex-direction:column}#board{grid-template-columns:repeat(10,9vw);grid-template-rows:repeat(8,9vw)}aside{width:100%}}
+</style></head><body>
+<header><div class="crest">♜</div><div><h1>EMBER BANNER</h1><div class="sub">A THREE-BATTLE TURN-BASED TACTICS CAMPAIGN</div></div><div class="pill" id="phasePill">Chapter 1 · Player Phase</div></header>
+<main>
+<section id="boardWrap"><p id="objective"></p><div id="board" aria-label="10 by 8 tactics battlefield"></div></section>
+<aside>
+<div class="panel"><h2>⚑ TURN ORDER</h2><div id="turnOrder"></div></div>
+<div class="panel"><h2>🛡 SELECTED UNIT</h2><div id="unitCard">Select a blue hero.</div><div class="stats" id="stats"></div></div>
+<div class="panel"><h2>⚔ COMMANDS</h2><div class="actions">
+<button id="attackBtn">Attack</button><button id="skillBtn">Skill</button>
+<button id="waitBtn">Wait</button><button id="endBtn" class="primary">End Phase →</button>
+<button id="restartBtn">Restart Battle</button><button id="campaignBtn">Restart Campaign</button></div></div>
+<div class="panel help"><h2>📜 HOW TO PLAY</h2>Click a blue hero, then a gold tile to move. Red tiles are attack targets. Forest and forts reduce damage; hills extend range. Use each hero's skill once per battle. Defeat every enemy before your banner falls.</div>
+<div class="panel"><h2>🕯 BATTLE LOG</h2><div id="log"></div></div>
+</aside></main>
+<div class="overlay" id="overlay"><div class="modal"><h2 id="modalTitle"></h2><p id="modalText"></p><button class="primary" id="modalBtn"></button></div></div>
+<script>
+"use strict";
+const W=10,H=8,TERRAIN={'.':['plain',''],F:['forest','♣'],H:['hill','▲'],W:['water','≈'],T:['fort','♜'],R:['road','·']};
+const LEVELS=[
+{name:"Chapter 1 · Ashes at Miller's Ford",objective:"Defeat the raiders holding the ford.",map:["....FF....","..R...HH..",".F.R.WW.F.","...R.WW...",".H.RR...F.","....R..T..",".F..R.....","....FF..H."],heroes:[[1,6],[1,4],[2,7],[0,5]],enemies:[["Raider",8,1,18,6,1,4,"♟"],["Brute",8,4,26,8,1,3,"♞"],["Slinger",9,6,15,5,2,4,"♝"],["Raider",7,7,18,6,1,4,"♟"]]},
+{name:"Chapter 2 · The Pinewatch Ambush",objective:"Break the ambush and seize the hill fort.",map:["FF....HH.T","F..WW....H","...WW.FF..",".RRRR.....","..F..FF.H.",".H...F....","....RRR.F.",".F......F."],heroes:[[0,7],[1,6],[0,5],[2,7]],enemies:[["Wolf Rider",8,0,20,7,1,5,"♞"],["Hexer",9,3,16,7,3,4,"♜"],["Raider",7,4,20,6,1,4,"♟"],["Brute",8,6,30,9,1,3,"♞"],["Slinger",6,1,16,6,2,4,"♝"]]},
+{name:"Chapter 3 · Banner over Blackstone",objective:"Defeat Captain Varg and raise the Ember Banner.",map:["T..FF....T","...F..HH..",".WW....F..",".WW.RR....","....R..FF.",".H..R.....","..F.RR..H.","....F...T."],heroes:[[1,7],[0,6],[2,7],[1,5]],enemies:[["Captain Varg",8,1,38,10,1,4,"♚"],["Hexer",9,4,18,8,3,4,"♜"],["Brute",7,5,32,9,1,3,"♞"],["Wolf Rider",8,7,22,8,1,5,"♞"],["Raider",6,2,22,7,1,4,"♟"],["Slinger",5,0,17,6,2,4,"♝"]]}];
+const CLASSES=[
+{name:"Rowan",role:"Knight",glyph:"♞",hp:30,atk:8,def:4,move:4,range:1,skill:"Shield Wall",skillText:"Gain +4 defense and heal 6."},
+{name:"Wren",role:"Archer",glyph:"♝",hp:21,atk:7,def:2,move:5,range:3,skill:"Piercing Shot",skillText:"Range 4 shot for +4 damage."},
+{name:"Ember",role:"Mage",glyph:"♜",hp:19,atk:9,def:1,move:4,range:3,skill:"Fireball",skillText:"Blast a target and adjacent enemies."},
+{name:"Sella",role:"Cleric",glyph:"♟",hp:22,atk:5,def:2,move:5,range:2,skill:"Mending Light",skillText:"Heal an ally for 12."}];
+let level=0,units=[],selected=null,mode="move",phase="player",round=1,busy=false,gameOver=false;
+const $=id=>document.getElementById(id),key=(x,y)=>x+","+y,dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+function terrainAt(x,y){return LEVELS[level].map[y][x]}
+function defenseBonus(u){let t=terrainAt(u.x,u.y);return t==="F"?2:t==="T"?3:t==="H"?1:0}
+function effectiveRange(u){return u.range+(terrainAt(u.x,u.y)==="H"&&u.range>1?1:0)}
+function unitAt(x,y){return units.find(u=>u.hp>0&&u.x===x&&u.y===y)}
+function log(s){let d=document.createElement("div");d.textContent=s;$("log").prepend(d)}
+function makeUnits(){units=[];CLASSES.forEach((c,i)=>{let p=LEVELS[level].heroes[i];units.push({...c,id:"h"+i,side:"hero",x:p[0],y:p[1],maxhp:c.hp+level*3,hp:c.hp+level*3,atk:c.atk+level,done:false,moved:false,skillUsed:false,shield:0})});
+LEVELS[level].enemies.forEach((e,i)=>units.push({id:"e"+i,side:"enemy",name:e[0],role:"Enemy",glyph:e[7],x:e[1],y:e[2],hp:e[3],maxhp:e[3],atk:e[4],def:2,move:e[6],range:e[5],done:false,moved:false,skillUsed:true,shield:0,skill:"—",skillText:""}));}
+function reachable(u){let seen=new Map([[key(u.x,u.y),0]]),q=[[u.x,u.y,0]];while(q.length){let[x,y,d]=q.shift();if(d===u.move)continue;for(let[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){let nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||terrainAt(nx,ny)==="W")continue;let occ=unitAt(nx,ny);if(occ&&occ!==u)continue;let cost=terrainAt(nx,ny)==="F"?2:1,nd=d+cost;if(nd<=u.move&&(!seen.has(key(nx,ny))||nd<seen.get(key(nx,ny)))){seen.set(key(nx,ny),nd);q.push([nx,ny,nd])}}}return seen}
+function targets(u,skill=false){let r=skill&&u.role==="Archer"?4:effectiveRange(u);return units.filter(v=>v.hp>0&&dist(u,v)<=r&&dist(u,v)>0&&((skill&&u.role==="Cleric")?v.side==="hero":v.side!==u.side))}
+function render(){let reach=selected&&mode==="move"&&!selected.moved?reachable(selected):new Map();let targs=selected&&(mode==="attack"||mode==="skill")?targets(selected,mode==="skill"):[];let board=$("board");board.innerHTML="";
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let t=terrainAt(x,y),d=document.createElement("div");d.className="tile "+TERRAIN[t][0];d.dataset.terrain=TERRAIN[t][1];d.title=TERRAIN[t][0];
+if(reach.has(key(x,y))&&!(x===selected.x&&y===selected.y))d.classList.add("move");if(targs.some(v=>v.x===x&&v.y===y))d.classList.add("target");if(selected&&selected.x===x&&selected.y===y)d.classList.add("selected");
+let u=unitAt(x,y);if(u){let e=document.createElement("div");e.className="unit "+u.side+(u.done?" done":"");e.innerHTML=u.glyph+"<small>"+u.hp+"</small>";d.appendChild(e);let bar=document.createElement("div");bar.className="hpbar";bar.innerHTML="<i style='width:"+Math.max(0,u.hp/u.maxhp*100)+"%'></i>";d.appendChild(bar)}
+d.onclick=()=>clickTile(x,y);board.appendChild(d)}
+$("objective").innerHTML=LEVELS[level].name+" — <span>"+LEVELS[level].objective+"</span>";
+$("phasePill").textContent="Round "+round+" · "+(phase==="player"?"Player Phase":"Enemy Phase");
+let order=[...units].filter(u=>u.hp>0).sort((a,b)=>(a.side===b.side?0:a.side==="hero"?-1:1));
+$("turnOrder").innerHTML=order.map(u=>"<span class='chip "+u.side+(selected===u?" now":"")+(u.done?" done":"")+"'>"+u.glyph+" "+u.name+"</span>").join("");
+if(selected){$("unitCard").innerHTML="<b>"+selected.name+" · "+selected.role+"</b><br>HP "+selected.hp+"/"+selected.maxhp+" · Terrain "+TERRAIN[terrainAt(selected.x,selected.y)][0]+" (+"+defenseBonus(selected)+" def)<br><b>"+selected.skill+":</b> "+selected.skillText+(selected.skillUsed?" <i>(used)</i>":"");
+$("stats").innerHTML=[["ATK",selected.atk],["DEF",selected.def+defenseBonus(selected)+selected.shield],["MOVE",selected.move],["RANGE",effectiveRange(selected)]].map(s=>"<div class='stat'><b>"+s[1]+"</b>"+s[0]+"</div>").join("")}
+let canAct=phase==="player"&&selected&&selected.side==="hero"&&!selected.done&&!busy&&!gameOver;
+$("attackBtn").disabled=!canAct||!targets(selected).length;$("skillBtn").disabled=!canAct||selected.skillUsed||(selected.role!=="Knight"&&!targets(selected,true).length);
+$("waitBtn").disabled=!canAct;$("endBtn").disabled=phase!=="player"||busy||gameOver;}
+function select(u){selected=u;mode="move";render()}
+function clickTile(x,y){if(busy||phase!=="player"||gameOver)return;let u=unitAt(x,y);
+if(selected&&mode==="attack"&&u&&targets(selected).includes(u))return attack(selected,u);
+if(selected&&mode==="skill"&&u&&targets(selected,true).includes(u))return useSkill(selected,u);
+if(u&&u.side==="hero"&&!u.done)return select(u);
+if(selected&&!selected.done&&!selected.moved&&reachable(selected).has(key(x,y))&&!u){selected.x=x;selected.y=y;selected.moved=true;log(selected.name+" moves to "+TERRAIN[terrainAt(x,y)][0]+".");mode="attack";render();return}
+if(u){selected=u;render()}}
+function damage(att,def,bonus=0){let dmg=Math.max(1,att.atk+bonus-def.def-defenseBonus(def)-def.shield);def.hp-=dmg;log(att.name+" hits "+def.name+" for "+dmg+".");if(def.hp<=0){def.hp=0;log(def.name+" falls!")}return dmg}
+function finishUnit(u){u.done=true;if(selected===u){let next=units.find(v=>v.side==="hero"&&v.hp>0&&!v.done);selected=next||u;mode="move"}checkEnd();render()}
+function attack(att,def){damage(att,def);if(def.hp>0&&dist(att,def)<=effectiveRange(def)){log(def.name+" counterattacks!");damage(def,att)}finishUnit(att)}
+function useSkill(u,target){u.skillUsed=true;if(u.role==="Knight"){u.shield=4;u.hp=Math.min(u.maxhp,u.hp+6);log(u.name+" raises Shield Wall and heals 6.")}
+else if(u.role==="Archer"){log(u.name+" fires a Piercing Shot!");damage(u,target,4)}
+else if(u.role==="Mage"){log(u.name+" hurls Fireball!");units.filter(v=>v.side==="enemy"&&v.hp>0&&dist(v,target)<=1).forEach(v=>damage(u,v,2))}
+else{target.hp=Math.min(target.maxhp,target.hp+12);log(u.name+" heals "+target.name+" for 12.")}finishUnit(u)}
+function checkEnd(){if(units.filter(u=>u.side==="enemy"&&u.hp>0).length===0){gameOver=true;showModal(level===2?"🏆 CAMPAIGN VICTORY":"⚑ BATTLE WON",level===2?"Captain Varg falls. The Ember Banner rises over Blackstone, and the valley is free.":"The field is yours. Your heroes catch their breath and march onward.",level===2?"Play Again":"Next Chapter →",()=>{if(level===2){level=0}else level++;startLevel()});return true}
+if(units.filter(u=>u.side==="hero"&&u.hp>0).length===0){gameOver=true;showModal("☠ THE BANNER FALLS","Your heroes are defeated. Study the terrain, protect Sella, and try the battle again.","Retry Battle",startLevel);return true}return false}
+function showModal(t,x,b,fn){$("modalTitle").textContent=t;$("modalText").textContent=x;$("modalBtn").textContent=b;$("overlay").classList.add("show");$("modalBtn").onclick=()=>{$("overlay").classList.remove("show");fn()}}
+async function enemyPhase(){if(checkEnd())return;phase="enemy";busy=true;selected=null;render();await wait(550);
+for(let e of units.filter(u=>u.side==="enemy"&&u.hp>0)){selected=e;let heroes=units.filter(u=>u.side==="hero"&&u.hp>0);if(!heroes.length)break;
+let inRange=heroes.filter(h=>dist(e,h)<=effectiveRange(e)).sort((a,b)=>a.hp-b.hp)[0];
+if(!inRange){let reach=reachable(e),best=null,bestScore=1e9;for(let k of reach.keys()){let[x,y]=k.split(",").map(Number);let d=Math.min(...heroes.map(h=>Math.abs(h.x-x)+Math.abs(h.y-y)));let score=d*10-(terrainAt(x,y)==="F"?2:0);if(score<bestScore){bestScore=score;best=[x,y]}}if(best){e.x=best[0];e.y=best[1];log(e.name+" advances.")}render();await wait(420);inRange=heroes.filter(h=>dist(e,h)<=effectiveRange(e)).sort((a,b)=>a.hp-b.hp)[0]}
+if(inRange){damage(e,inRange);if(inRange.hp>0&&dist(e,inRange)<=effectiveRange(inRange)){log(inRange.name+" counterattacks!");damage(inRange,e)}}e.done=true;render();await wait(480);if(checkEnd()){busy=false;return}}
+round++;phase="player";busy=false;units.forEach(u=>{u.done=false;u.moved=false;if(u.side==="hero")u.shield=0});selected=units.find(u=>u.side==="hero"&&u.hp>0);mode="move";log("— Round "+round+": player phase —");render()}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function startLevel(){makeUnits();round=1;phase="player";busy=false;gameOver=false;selected=units[0];mode="move";$("log").innerHTML="";log(LEVELS[level].objective);log("Gold tiles show movement. Red tiles show targets.");render()}
+$("attackBtn").onclick=()=>{mode="attack";render()};$("skillBtn").onclick=()=>{if(selected.role==="Knight")useSkill(selected,selected);else{mode="skill";render()}};
+$("waitBtn").onclick=()=>finishUnit(selected);$("endBtn").onclick=enemyPhase;$("restartBtn").onclick=startLevel;$("campaignBtn").onclick=()=>{level=0;startLevel()};
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&phase==="player"&&!busy)enemyPhase();if(e.key==="Escape"){mode="move";render()}});
+startLevel();
+const shot=new URLSearchParams(location.search).get("shot");
+if(shot==="2"){level=1;startLevel();units[0].x=4;units[0].y=4;units[1].x=3;units[1].y=3;units[4].hp=11;units[5].hp=8;selected=units[1];mode="attack";log("Wren lines up a shot from the pines.");render()}
+if(shot==="3"){level=2;startLevel();units[2].x=5;units[2].y=4;selected=units[2];mode="skill";log("Ember prepares Fireball — red tiles burn.");render()}
+if(shot==="4"){level=2;startLevel();units.filter(u=>u.side==="enemy").forEach(u=>u.hp=0);units[0].x=7;units[0].y=3;selected=units[0];checkEnd();render()}
+</script></body></html>
